@@ -9,8 +9,7 @@
 | `project4-multimodal-student/` | 课程工程。只补全了 `image_encoder.py`、`text_encoder.py`、`clip.py` 中的 TODO-01~09，其余代码、权重与演示数据未改 |
 | `serve_web.py` | 本地服务，只读调用课程模块，提供检索接口并托管前端 |
 | `index.html` | halo 前端，单文件，可直接离线打开 |
-| `.workbuddy/src/` | 前端源码（`template.html`、`styles.css`、`app.js`）与拼装脚本 `build.py` |
-| `Experiment-Report/` | 实验报告 `main.pdf`、`main.tex` 及插图 `figs/` |
+| `src/` | 前端源码（`template.html`、`styles.css`、`app.js`）与拼装脚本 `build.py` |
 
 ## 环境
 
