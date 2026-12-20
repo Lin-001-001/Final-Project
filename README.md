@@ -1,6 +1,6 @@
 # 多模态图文检索系统
 
-用纯 NumPy 实现微调版 OpenCLIP ViT-B/32 的图文编码与检索，另附本地网页 halo 和实验报告。
+用纯 NumPy 实现微调版 OpenCLIP ViT-B/32 的图文编码与检索，另附本地网页 halo 代码。
 
 ## 文件组成
 
