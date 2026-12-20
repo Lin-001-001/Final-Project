@@ -41,19 +41,7 @@ python serve_web.py
 
 浏览器打开 <http://127.0.0.1:8010>。也可直接双击 `index.html` 离线演示。
 
-**4. 修改前端后重新生成 `index.html`**（可选）
 
-```bash
-python .workbuddy/src/build.py
-```
-
-**5. 编译实验报告**（可选，需 TeX 环境）
-
-```bash
-cd Experiment-Report
-xelatex main.tex
-xelatex main.tex
-```
 
 ## 关键结果
 
