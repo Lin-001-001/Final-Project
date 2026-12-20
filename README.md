@@ -39,8 +39,8 @@ python -B test.py --image demo_data/images/<图片文件名>.jpg
 python serve_web.py
 ```
 
-浏览器打开 <http://127.0.0.1:8010>。也可直接双击 `index.html` 离线演示。
-
+浏览器打开 <http://127.0.0.1:8010>。注意不要直接双击index.py打开，图片会加载不出来。
+以及，确保 project4-multimodal-student 与 其余文件处于同一级中。
 
 
 ## 关键结果
