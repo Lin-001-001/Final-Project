@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>halo · 深圳大学人工智能学院 — 多模态图文检索</title>
+  <meta name="description" content="halo — 深圳大学人工智能学院多模态图文检索演示：用 NumPy OpenCLIP 引擎，以文字找照片、以照片找配文，附十行示例画廊与可视化。">
+  <meta name="theme-color" content="#07070a">
+  <meta name="color-scheme" content="dark">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..600&family=Newsreader:ital,opsz,wght@0,6..72,300..500;1,6..72,300..500&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/png" href="__ASSET_FAVICON__">
+  <style>/*__CSS__*/</style>
+</head>
+<body>
+  <a class="skip-link" href="#workspace">Skip to the search console</a>
+  <div class="grain" aria-hidden="true"></div>
+
+  <!-- Reusable icon symbols -->
+  <svg class="sprite" aria-hidden="true" focusable="false" width="0" height="0">
+    <defs>
+      <symbol id="i-triangle" viewBox="0 0 24 24"><path d="M12 3 22 20H2z" fill="currentColor"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.6 15.6 4.7 4.7"/></symbol>
+      <symbol id="i-text" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6.5h14M12 6.5v12M8.5 18.5h7"/></symbol>
+      <symbol id="i-photo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="8.8" cy="9.8" r="1.5"/><path d="m4.8 17.2 4.4-4.1 3.2 3 2.6-2.3 4.2 3.8"/></symbol>
+      <symbol id="i-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15.5V4.8m0 0L7.6 9.2M12 4.8l4.4 4.4M4.5 19.5h15"/></symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m0 0-5.5-5.5M19 12l-5.5 5.5"/></symbol>
+      <symbol id="i-diagonal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></symbol>
+      <symbol id="i-github" viewBox="0 0 24 24"><path fill="currentColor" d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56v-2.02c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.43-2.69 5.41-5.25 5.69.41.35.78 1.05.78 2.12v3.14c0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></symbol>
+      <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 8h16M4 16h16"/></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="8.5" y="8.5" width="10.5" height="10.5" rx="2.6"/><path d="M15.5 8.5V6.8a2.3 2.3 0 0 0-2.3-2.3H6.8a2.3 2.3 0 0 0-2.3 2.3v6.4a2.3 2.3 0 0 0 2.3 2.3h1.7"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+      <symbol id="i-spark" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2.4c.62 5.3 3.34 8.02 8.6 8.6-5.26.62-7.98 3.34-8.6 8.6-.62-5.26-3.34-7.98-8.6-8.6 5.26-.58 7.98-3.3 8.6-8.6Z"/></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M8 5.4v13.2L19 12z"/></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+      <symbol id="i-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 13.5a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.2 1.2M13.5 10.5a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2"/></symbol>
+      <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4.6h-4.6"/></symbol>
+      <symbol id="i-vector" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M5 18V9M9.7 18V5M14.3 18v-7M19 18V7"/></symbol>
+    </defs>
+  </svg>
+
+  <!-- ============================== NAV ============================== -->
+  <header class="nav" id="nav">
+    <div class="nav-left">
+      <a class="brand brand-szu" href="#top" aria-label="深圳大学人工智能学院 · halo — back to top">
+        <img class="brand-logo" src="__ASSET_LOGO__" width="389" height="68" alt="深圳大学人工智能学院">
+        <span class="brand-tag" aria-hidden="true">halo</span>
+      </a>
+      <nav class="links" aria-label="Page sections">
+        <a href="#workspace" data-section="workspace">Search</a>
+        <a href="#pipeline" data-section="pipeline">Pipeline</a>
+        <a href="#gallery" data-section="gallery">Gallery</a>
+      </nav>
+    </div>
+    <div class="nav-right">
+      <button class="nav-search" id="navSearch" type="button" aria-label="Focus the search box">
+        <span>Search…</span>
+        <kbd>⌘ K</kbd>
+      </button>
+      <a class="icon-btn" href="https://github.com/" target="_blank" rel="noopener noreferrer" aria-label="OpenCLIP reference on GitHub" title="OpenCLIP">
+        <svg class="ico" width="18" height="18" aria-hidden="true"><use href="#i-github"/></svg>
+      </a>
+      <button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu">
+        <svg class="ico" width="20" height="20" aria-hidden="true"><use href="#i-menu"/></svg>
+      </button>
+    </div>
+    <div class="mobile-menu" id="mobileMenu" hidden>
+      <a href="#workspace">Search console <span>01</span></a>
+      <a href="#pipeline">Pipeline <span>02</span></a>
+      <a href="#gallery">Gallery <span>03</span></a>
+      <button type="button" id="mobileSearchBtn"><svg class="ico" width="16" height="16" aria-hidden="true"><use href="#i-search"/></svg> Jump to search</button>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- ============================== HERO ============================== -->
+    <section class="hero" id="hero" aria-label="halo — multimodal retrieval">
+      <canvas id="prism" aria-hidden="true"></canvas>
+      <div class="hero-veil" aria-hidden="true"></div>
+
+      <div class="hero-inner">
+        <div class="hero-copy">
+          <p class="hero-eyebrow rise" style="--d:.05s"><span class="pulse" aria-hidden="true"></span> Multimodal retrieval · pure NumPy</p>
+          <h1 class="wordmark">halo</h1>
+          <p class="lede rise" style="--d:.23s">
+            <span>Find the photo</span>
+            <span class="grad">in your words.</span>
+          </p>
+          <p class="hero-sub rise" style="--d:.33s">A tiny search room built on <b>OpenCLIP ViT-B/32</b>: ten gallery rows, two encoders, one shared 512-dimensional space. Describe a scene or drop a photo — halo encodes it, scores every row and ranks the matches live.</p>
+          <div class="hero-stats rise" style="--d:.43s" aria-label="Project facts">
+            <div class="stat"><b>512</b><span>shared dims</span></div>
+            <div class="stat"><b>10</b><span>gallery rows</span></div>
+            <div class="stat"><b>2×</b><span>search modes</span></div>
+          </div>
+        </div>
+
+        <div class="hero-art" aria-hidden="true">
+          <div class="fc fc-1" style="--depth:20">
+            <div class="fc-top"><span><i class="fc-dot" style="--c:#ff6aa9"></i> image tower</span><span>L2 · unit</span></div>
+            <div class="fc-val"><code>img_feature</code><b>512-d</b></div>
+            <div class="fc-bar"></div>
+          </div>
+          <div class="fc fc-2" style="--depth:-16">
+            <div class="fc-top"><span><i class="fc-dot" style="--c:#4cc9ff"></i> text tower</span><span>L2 · unit</span></div>
+            <div class="fc-val"><code>text_feature</code><b>512-d</b></div>
+            <div class="fc-bar"></div>
+          </div>
+          <div class="fc fc-3" style="--depth:26">
+            <div class="fc-top"><span><i class="fc-dot" style="--c:#ffe27a"></i> dot product</span><span>cosine</span></div>
+            <div class="fc-val"><code>q · x</code><b>0.713</b></div>
+            <div class="fc-spark"><i style="--h:.62"></i><i style="--h:.48"></i><i style="--h:.42"></i><i style="--h:.38"></i><i style="--h:.31"></i><i style="--h:.27"></i><i style="--h:.24"></i><i style="--h:.22"></i><i style="--h:.19"></i><i style="--h:.18"></i></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Search dock -->
+      <div class="dock-wrap rise" style="--d:.56s">
+        <form class="search-dock" id="searchDock" autocomplete="off" novalidate>
+          <div class="drop-veil" aria-hidden="true">
+            <svg class="ico" width="26" height="26"><use href="#i-upload"/></svg>
+            <span>Drop a photo to find its caption</span>
+          </div>
+          <div class="dock-top">
+            <div class="seg" id="modeSeg" data-mode="text" role="tablist" aria-label="Search direction">
+              <span class="seg-thumb" aria-hidden="true"></span>
+              <button type="button" class="seg-btn active" data-mode="text" role="tab" aria-selected="true" tabindex="0">
+                <svg class="ico" width="15" height="15" aria-hidden="true"><use href="#i-text"/></svg>
+                <span>Text</span><i>→</i><span>Photo</span>
+              </button>
+              <button type="button" class="seg-btn" data-mode="image" role="tab" aria-selected="false" tabindex="-1">
+                <svg class="ico" width="15" height="15" aria-hidden="true"><use href="#i-photo"/></svg>
+                <span>Photo</span><i>→</i><span>Caption</span>
+              </button>
+            </div>
+            <span class="dock-hint">Press <kbd>/</kbd> to focus · <kbd>Enter</kbd> to search</span>
+          </div>
+
+          <div class="dock-main">
+            <div class="input-wrap" id="inputWrap">
+              <span class="input-icon" id="inputIcon" aria-hidden="true"><svg class="ico" width="19" height="19"><use href="#i-search"/></svg></span>
+              <div class="text-field" id="textField">
+                <input id="textInput" type="text" name="query" placeholder="Describe a photo — try “a panda”" maxlength="400" spellcheck="false" aria-label="Describe the photo you want to find">
+                <button type="button" class="clear-btn" id="clearTextBtn" aria-label="Clear query" hidden><svg class="ico" width="14" height="14" aria-hidden="true"><use href="#i-close"/></svg></button>
+              </div>
+              <div class="image-field" id="imageField" hidden>
+                <input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" hidden>
+                <div class="upload-empty" id="uploadEmpty">
+                  <span class="upload-ico" aria-hidden="true"><svg class="ico" width="18" height="18"><use href="#i-upload"/></svg></span>
+                  <span class="upload-copy"><b>Drop a photo here</b><small>or browse — PNG, JPG, WebP · up to 10 MB</small></span>
+                  <button type="button" class="browse-btn" id="browseBtn">Choose photo</button>
+                </div>
+                <div class="upload-preview" id="uploadPreview" hidden>
+                  <img id="uploadThumb" alt="Selected query photo preview">
+                  <span class="upload-meta"><b id="uploadName"></b><small id="uploadSize"></small></span>
+                  <button type="button" class="browse-btn ghost" id="replaceBtn">Replace</button>
+                  <button type="button" class="clear-btn" id="clearFileBtn" aria-label="Remove selected photo"><svg class="ico" width="14" height="14" aria-hidden="true"><use href="#i-close"/></svg></button>
+                </div>
+              </div>
+            </div>
+            <button type="submit" class="search-btn" id="searchBtn">
+              <span class="btn-label" id="searchBtnLabel">Search</span>
+              <svg class="ico btn-arrow" width="19" height="19" aria-hidden="true"><use href="#i-arrow"/></svg>
+              <span class="spinner" aria-hidden="true"></span>
+            </button>
+          </div>
+
+          <div class="dock-bottom">
+            <span class="try-label">Try</span>
+            <div class="chips" id="quickChips"></div>
+          </div>
+        </form>
+
+        <div class="dock-status" id="dockStatus">
+          <span class="status-main"><i class="status-dot" id="statusDot"></i><span id="statusMain">Connecting to the local engine…</span></span>
+          <span class="status-right" id="statusRight">OpenCLIP ViT-B/32 · 512-d</span>
+        </div>
+      </div>
+
+      <a class="scroll-cue" href="#workspace" aria-label="Scroll to the retrieval console">
+        <span>Scroll to search</span><i aria-hidden="true"></i>
+      </a>
+    </section>
+
+    <!-- ============================== TICKER ============================== -->
+    <div class="ticker" aria-hidden="true">
+      <div class="ticker-track">
+        <div class="ticker-group">
+          <span class="ticker-item" style="--c:#ff8fbe"><i></i>Text → Photo</span>
+          <span class="ticker-item" style="--c:#ffd27a"><i></i>Photo → Caption</span>
+          <span class="ticker-item" style="--c:#8df0dc"><i></i>512-d shared space</span>
+          <span class="ticker-item" style="--c:#8fd8ff"><i></i>OpenCLIP ViT-B/32</span>
+          <span class="ticker-item" style="--c:#c0b4ff"><i></i>Cosine similarity</span>
+          <span class="ticker-item" style="--c:#ff9bb8"><i></i>NumPy engine</span>
+          <span class="ticker-item" style="--c:#b8f08a"><i></i>10 gallery rows</span>
+        </div>
+        <div class="ticker-group">
+          <span class="ticker-item" style="--c:#ff8fbe"><i></i>Text → Photo</span>
+          <span class="ticker-item" style="--c:#ffd27a"><i></i>Photo → Caption</span>
+          <span class="ticker-item" style="--c:#8df0dc"><i></i>512-d shared space</span>
+          <span class="ticker-item" style="--c:#8fd8ff"><i></i>OpenCLIP ViT-B/32</span>
+          <span class="ticker-item" style="--c:#c0b4ff"><i></i>Cosine similarity</span>
+          <span class="ticker-item" style="--c:#ff9bb8"><i></i>NumPy engine</span>
+          <span class="ticker-item" style="--c:#b8f08a"><i></i>10 gallery rows</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================== WORKSPACE ============================== -->
+    <section class="section workspace" id="workspace" aria-labelledby="workspaceTitle">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div>
+            <p class="eyebrow"><span class="eyebrow-num">01</span> Retrieval console</p>
+            <h2 class="section-title" id="workspaceTitle">One query. Ten scores.<br><em>A ranked answer.</em></h2>
+          </div>
+          <p class="section-desc">Every gallery row is scored against your query and stays in row order on the chart. The highest cosine similarity takes the top spot — no reranking tricks, just one dot product per row.</p>
+        </div>
+
+        <div class="query-bar reveal" id="queryBar" aria-live="polite">
+          <div class="qb-left">
+            <span class="qb-icon" id="qbIcon" aria-hidden="true"><svg class="ico" width="18" height="18"><use href="#i-search"/></svg></span>
+            <div class="qb-meta">
+              <span class="qb-kicker" id="qbKicker"><span class="qb-mode">Text → Photo</span><span>·</span><span>image features</span></span>
+              <div class="qb-query" id="qbQuery">Waiting for a query…</div>
+            </div>
+          </div>
+          <div class="qb-right" id="qbChips"></div>
+        </div>
+
+        <div class="console-grid">
+          <!-- Ranked results -->
+          <div class="panel results-panel reveal" id="resultsPanel">
+            <div class="panel-head">
+              <div>
+                <p class="panel-kicker">Ranked matches</p>
+                <h3 id="resultsTitle">Waiting for the first search</h3>
+              </div>
+              <button type="button" class="all-rows-btn" id="allRowsBtn" hidden>All 10 rows</button>
+            </div>
+            <div class="results-list" id="resultsList" aria-live="polite"></div>
+          </div>
+
+          <!-- Chart, stats, fingerprint -->
+          <div class="side-col">
+            <div class="panel chart-panel reveal" id="chartPanel" style="--rd:80ms">
+              <div class="panel-head">
+                <div>
+                  <p class="panel-kicker">Score chart · row order</p>
+                  <h3>Match score by gallery row</h3>
+                </div>
+                <span class="legend"><i></i> Top match</span>
+              </div>
+              <div class="chart-wrap" id="chartWrap">
+                <svg id="scoreChart" viewBox="0 0 600 392" role="img" aria-label="Match score bar chart by gallery row"></svg>
+                <div class="chart-tip" id="chartTip" role="tooltip"></div>
+              </div>
+              <div class="chart-foot">
+                <span>Rows 01–10 · database order</span>
+                <span>cosine similarity · 0 → 1</span>
+              </div>
+            </div>
+
+            <div class="stat-strip reveal" style="--rd:140ms">
+              <div class="stat-card top-score">
+                <span>Top-1 score</span>
+                <b id="statTop">—</b>
+                <small id="statTopRow">Row —</small>
+              </div>
+              <div class="stat-card">
+                <span>Lead over #2</span>
+                <b id="statMargin">—</b>
+                <small>cosine margin</small>
+              </div>
+              <div class="stat-card">
+                <span>Mean score</span>
+                <b id="statMean">—</b>
+                <small>across 10 rows</small>
+              </div>
+            </div>
+
+            <div class="panel vector-panel reveal" id="fpPanel" style="--rd:200ms">
+              <div class="panel-head">
+                <div>
+                  <p class="panel-kicker">Query fingerprint</p>
+                  <h3><span id="vecDim">512</span>-d embedding, <span id="vecMode">text tower</span></h3>
+                </div>
+                <span class="mini-badge" id="vecBadge">64 bins</span>
+              </div>
+              <div class="fingerprint" id="fingerprint" aria-hidden="true"></div>
+              <div class="fp-axis" aria-hidden="true"><span>− dims folded</span><span>0</span><span>+ dims folded</span></div>
+              <p class="panel-note" id="vecNote">Each bar averages 8 of the 512 L2-normalized dimensions — 64 bins in all.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== PIPELINE ============================== -->
+    <section class="section pipeline" id="pipeline" aria-labelledby="pipelineTitle">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div>
+            <p class="eyebrow"><span class="eyebrow-num">02</span> Under the hood</p>
+            <h2 class="section-title" id="pipelineTitle">Three steps,<br><em>zero shortcuts.</em></h2>
+          </div>
+          <p class="section-desc">The browser only sends a string or a photo. The local NumPy engine encodes, scores and ranks everything — the existing course modules are imported untouched.</p>
+        </div>
+
+        <div class="steps">
+          <article class="step-card reveal" style="--sc1:#ff8bbd;--sc2:#ffb86b;--glow:rgba(255,106,169,.16);--rd:0ms">
+            <div class="step-top">
+              <span class="step-num">01</span>
+              <span class="step-icon" aria-hidden="true"><svg class="ico" width="20" height="20"><use href="#i-vector"/></svg></span>
+            </div>
+            <p class="panel-kicker">Encode</p>
+            <h3>Encode the query</h3>
+            <p class="step-text">Text runs through 77 BPE tokens and the 12-layer text tower. A photo is resized, center-cropped to 224×224 and passed through ViT-B/32. Both land as one unit vector in the same 512-d space.</p>
+            <div class="step-tags"><span>77 tokens</span><span>50 patches</span><span>[1, 512]</span></div>
+          </article>
+          <article class="step-card reveal" style="--sc1:#ffe27a;--sc2:#6fe8d2;--glow:rgba(255,226,122,.12);--rd:90ms">
+            <div class="step-top">
+              <span class="step-num">02</span>
+              <span class="step-icon" aria-hidden="true"><svg class="ico" width="20" height="20"><use href="#i-spark"/></svg></span>
+            </div>
+            <p class="panel-kicker">Score</p>
+            <h3>Score every row</h3>
+            <p class="step-text">One batched dot product compares the query with all ten stored features. Both sides are L2-normalized, so multiplying and summing is cosine similarity: bigger means closer.</p>
+            <div class="step-tags"><span>10 × 512</span><span>@ = cosine</span><span>higher is closer</span></div>
+          </article>
+          <article class="step-card reveal" style="--sc1:#a79bff;--sc2:#4cc9ff;--glow:rgba(139,124,255,.16);--rd:180ms">
+            <div class="step-top">
+              <span class="step-num">03</span>
+              <span class="step-icon" aria-hidden="true"><svg class="ico" width="20" height="20"><use href="#i-refresh"/></svg></span>
+            </div>
+            <p class="panel-kicker">Rank</p>
+            <h3>Rank &amp; return</h3>
+            <p class="step-text">A stable descending sort returns row indices. Top rows become result cards and glowing chart bars; the original photo, caption and headline are looked up for display — nothing is generated.</p>
+            <div class="step-tags"><span>rank(scores)</span><span>stable ties</span><span>original media</span></div>
+          </article>
+        </div>
+
+        <div class="code-grid">
+          <div class="code-card reveal" style="--rd:60ms">
+            <div class="code-head">
+              <div class="code-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+              <div class="code-tabs" role="tablist" aria-label="Code example direction">
+                <button type="button" class="code-tab active" data-code="text" role="tab" aria-selected="true">text → photo</button>
+                <button type="button" class="code-tab" data-code="image" role="tab" aria-selected="false">photo → caption</button>
+              </div>
+              <button type="button" class="copy-code-btn" id="copyCodeBtn" aria-label="Copy code example">
+                <svg class="ico" width="14" height="14" aria-hidden="true"><use href="#i-copy"/></svg><span>Copy</span>
+              </button>
+            </div>
+            <pre class="code-body" tabindex="0" aria-label="Example Python code"><code id="codeBlock"></code></pre>
+          </div>
+
+          <aside class="live-card reveal" style="--rd:130ms" aria-label="Values from the latest search">
+            <div class="live-head">
+              <p class="panel-kicker" style="margin:0">Live from this session</p>
+              <span class="mini-badge" id="liveBadge">waiting</span>
+            </div>
+            <div class="live-rows" id="liveRows">
+              <div class="live-row"><span>query_feature</span><b>—</b></div>
+              <div class="live-row"><span>gallery tensors</span><b>—</b></div>
+              <div class="live-row"><span>rank(scores)[:3]</span><b>—</b></div>
+              <div class="live-row"><span>top score</span><b>—</b></div>
+              <div class="live-row"><span>round trip</span><b>—</b></div>
+            </div>
+            <p class="live-note">The web layer imports <code>clip.py</code>, <code>image_encoder.py</code>, <code>text_encoder.py</code> and their helpers exactly as shipped. Only this thin local server and the page are new.</p>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== GALLERY ============================== -->
+    <section class="section gallery" id="gallery" aria-labelledby="galleryTitle">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div>
+            <p class="eyebrow"><span class="eyebrow-num">03</span> The gallery</p>
+            <h2 class="section-title" id="galleryTitle">Ten rows.<br><em>Every one searchable.</em></h2>
+          </div>
+          <p class="section-desc">Click any photo to search captions with its image feature. Each row stores an image, its caption, and both 512-d embeddings — the original text and pixels are what you get back.</p>
+        </div>
+
+        <div class="cases-panel reveal">
+          <div class="cases-head">
+            <div>
+              <p class="panel-kicker">Curated deck checks</p>
+              <h3>Ten cases from the slides</h3>
+            </div>
+            <div class="cases-toolbar">
+              <span class="cases-score" id="casesScore">0 / 10 checked</span>
+              <button type="button" class="run-cases-btn" id="runCasesBtn">
+                <svg class="ico" width="14" height="14" aria-hidden="true"><use href="#i-play"/></svg>
+                <span id="runCasesLabel">Run all 10 checks</span>
+              </button>
+            </div>
+          </div>
+          <p class="cases-note">The exact ten reference queries from the course deck — five text → photo, five photo → caption. Each run confirms whether the expected article comes back first.</p>
+          <div class="cases-grid" id="casesGrid"></div>
+        </div>
+
+        <div class="gallery-grid" id="galleryGrid"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============================== FOOTER ============================== -->
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="foot-brand">
+        <a class="brand brand-szu foot-logo" href="#top" aria-label="深圳大学人工智能学院 · halo — back to top">
+          <img class="brand-logo" src="__ASSET_LOGO__" width="389" height="68" alt="深圳大学人工智能学院">
+          <span class="brand-tag" aria-hidden="true">halo</span>
+        </a>
+        <p>A multimodal retrieval room for ten photos and ten captions. NumPy encodes and ranks; the page just makes the numbers visible.</p>
+      </div>
+      <div class="foot-col">
+        <h4>Engine</h4>
+        <ul>
+          <li>OpenCLIP ViT-B/32</li>
+          <li>512-d shared space</li>
+          <li>Weights in <code>openclip.npz</code></li>
+          <li>NumPy + Pillow only</li>
+        </ul>
+      </div>
+      <div class="foot-col">
+        <h4>Data</h4>
+        <ul>
+          <li>10 curated demo rows</li>
+          <li>N24News · The New York Times</li>
+          <li>Demo images stay local</li>
+          <li>Checks: ten deck cases</li>
+        </ul>
+      </div>
+      <div class="foot-col foot-run">
+        <h4>Run it locally</h4>
+        <p><code>python serve_web.py</code><br>then open <code>http://127.0.0.1:8010</code></p>
+        <p class="foot-fine">No build step. Existing course files untouched.</p>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>halo · multimodal retrieval · a search app for photos and captions</span>
+      <a class="to-top" href="#top">Back to top ↑</a>
+    </div>
+  </footer>
+
+  <!-- ============================== MODAL ============================== -->
+  <div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-backdrop" id="modalBackdrop"></div>
+    <div class="modal-panel" id="modalPanel" role="document">
+      <button type="button" class="modal-close" id="modalClose" aria-label="Close details"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="#i-close"/></svg></button>
+      <div class="modal-grid" id="modalContent"></div>
+    </div>
+  </div>
+
+  <!-- ============================== TOAST ============================== -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Static fallback snapshot, computed by the real NumPy model. Used only when /api is unreachable. -->
+  <script id="snapshot" type="application/json">/*__SNAPSHOT__*/</script>
+  <script>/*__JS__*/</script>
+</body>
+</html>
