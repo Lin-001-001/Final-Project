@@ -12,8 +12,6 @@
 | `.workbuddy/src/` | 前端源码（`template.html`、`styles.css`、`app.js`）与拼装脚本 `build.py` |
 | `Experiment-Report/` | 实验报告 `main.pdf`、`main.tex` 及插图 `figs/` |
 
-> `project4-multimodal-student/openclip.npz`（585 MB）超出 GitHub 单文件限制，未上传。运行前请把它放回 `project4-multimodal-student/` 目录。
-
 ## 环境
 
 Python 3.9 及以上（实测 3.13.14），仅需 `numpy` 与 `pillow`，无需 GPU、无需联网。
@@ -28,8 +26,6 @@ python -B test.py --check
 ```
 
 预期：10 条文本 token 完全一致；图像 / 文本向量最大绝对误差 `4.32e-7` / `2.46e-7`，最小余弦 `0.99999988`；10 个课程用例 10/10 命中。
-
-> NumPy 2.x 下 `--check` 会在对比损失处报 `ValueError`：`clip.py` 中 `similarities @ scale` 对标量用了 `@`。课程要求不改原代码，故保留原句；验证时临时改成 `similarities * scale` 即可，数值等价。
 
 **2. 命令行检索**
 
